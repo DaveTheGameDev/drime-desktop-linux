@@ -137,7 +137,7 @@ In this mode the systemd units are copied to `~/.config/systemd/user/`. If you l
 2. `systemctl --user enable --now rclone-drime-mount.service` (units from `/usr/lib/systemd/user/` or `systemd/`)
 3. Add `~/Drime` to `~/.config/gtk-3.0/bookmarks`; `gio set ~/Drime metadata::custom-icon file:///usr/share/icons/hicolor/512x512/apps/drime-desktop.png`
 4. `mkdir ~/DrimeSync && touch ~/DrimeSync/RCLONE_TEST && rclone copy ~/DrimeSync/RCLONE_TEST drime:Sync/`
-5. `rclone bisync ~/DrimeSync drime:Sync --size-only --create-empty-src-dirs --check-access --resync --max-lock 2m` (the timer runs the same command with `--resilient --recover` instead of `--resync`)
+5. `rclone bisync ~/DrimeSync drime:Sync --size-only --create-empty-src-dirs --check-access --resync --max-lock 2m`, then one ordinary run (the timer runs the same command with `--resilient --recover` instead of `--resync`)
 6. `systemctl --user enable --now drime-bisync.timer`
 
 The launcher (`io.github.davethegamedev.DrimeDesktop.desktop`) and the icon are installed system-wide by the package. The web app's cache lives in `~/.cache/drime-desktop`.
