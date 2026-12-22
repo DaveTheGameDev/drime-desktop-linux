@@ -72,9 +72,11 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.xml
   instead of being tied to the Python of Fedora 44. On Fedora 44, update Drime
   before upgrading the system. Close and reopen Drime after this update
 - A sync that was interrupted (power loss, crash) no longer blocks all later
-  syncs. If yours is already stuck ("prior lock file found" in the sync log),
-  delete the .lck file in ~/.cache/rclone/bisync (Flatpak:
-  ~/.var/app/io.github.davethegamedev.DrimeDesktop/cache/rclone/bisync)
+  syncs. If yours is already stuck, delete the .lck file in
+  ~/.cache/rclone/bisync (Flatpak:
+  ~/.var/app/io.github.davethegamedev.DrimeDesktop/cache/rclone/bisync), then
+  turn the sync folder off and on again in Settings. If that has to repeat the
+  first sync, files deleted on one side only come back
 - The Flatpak bundles rclone 1.76.1, with security fixes and Drime fixes
   (folders with more than 20,000 entries list properly, no stray "name (1)"
   copies), and runs on the GNOME 51 runtime

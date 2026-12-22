@@ -228,3 +228,25 @@ def test_xdg_paths_follow_the_environment(monkeypatch, tmp_path):
         monkeypatch.delenv("XDG_CONFIG_HOME"); monkeypatch.delenv("XDG_DATA_HOME"); monkeypatch.delenv("XDG_CACHE_HOME")
         importlib.reload(backend)
     assert backend.CONFIG_DIR == backend.HOME / ".config/drime-desktop"
+
+
+def test_unfinished_listings_do_not_count_as_initialized(monkeypatch, tmp_path):
+    monkeypatch.setattr(backend, "RCLONE_CACHE", tmp_path)
+    work = tmp_path / "bisync"
+    work.mkdir()
+    for name in ("lck", "path1.lst-new", "path1.lst-err"):
+        (work / f"home_u_DrimeSync..drime_Sync.{name}").touch()
+    assert not backend.bisync_initialized()
+    (work / "home_u_DrimeSync..drime_Sync.path1.lst").touch()
+    assert backend.bisync_initialized()
+
+
+def test_baseline_is_followed_by_an_ordinary_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(backend, "SYNC_DIR", tmp_path / "DrimeSync")
+    monkeypatch.setattr(backend, "bisync_initialized", lambda: False)
+    ran = []
+    monkeypatch.setattr(backend, "run_logged", lambda cmd, log: ran.append(cmd) or 0)
+    backend.bisync_baseline()
+    resync, ordinary = [c for c in ran if c[1] == "bisync"]
+    assert "--resync" in resync and "--resync" not in ordinary
+    assert {"--resilient", "--recover", "--max-lock"} <= set(ordinary)

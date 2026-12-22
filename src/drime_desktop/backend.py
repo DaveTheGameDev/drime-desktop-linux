@@ -527,7 +527,8 @@ def folder_icon_unset() -> None:
 # --- Sync folder -------------------------------------------------------------
 
 def bisync_initialized() -> bool:
-    return bool(glob.glob(str(RCLONE_CACHE / "bisync" / "*DrimeSync*")))
+    # only a completed run leaves .path1.lst; an interrupted one leaves a lock and .lst-new
+    return bool(glob.glob(str(RCLONE_CACHE / "bisync" / "*DrimeSync*.path1.lst")))
 
 
 def bisync_baseline(log: LogCb = _noop) -> None:
@@ -538,11 +539,13 @@ def bisync_baseline(log: LogCb = _noop) -> None:
         return
     if run_logged(["rclone", "copy", str(SYNC_DIR / "RCLONE_TEST"), SYNC_REMOTE_PATH + "/"], log) != 0:
         raise RuntimeError("Could not upload the RCLONE_TEST marker")
-    rc = run_logged(["rclone", "bisync", str(SYNC_DIR), SYNC_REMOTE_PATH, "--size-only",
-                     "--create-empty-src-dirs", "--check-access", "--resync",
-                     "--max-lock", "2m"], log)
-    if rc != 0:
+    bisync = ["rclone", "bisync", str(SYNC_DIR), SYNC_REMOTE_PATH, "--size-only",
+              "--create-empty-src-dirs", "--check-access", "--max-lock", "2m"]
+    if run_logged(bisync + ["--resync"], log) != 0:
         raise RuntimeError("The initial sync (bisync --resync) failed; see the log")
+    # --recover restores an interrupted run from a backup of the previous listings, which
+    # --resync does not write: without this run an interrupted first timed sync stays stuck
+    run_logged(bisync + ["--resilient", "--recover"], log)
     log("Sync baseline established")
 
 
