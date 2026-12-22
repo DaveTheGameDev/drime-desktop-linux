@@ -10,4 +10,5 @@ ExecStart=/usr/bin/rclone bisync %h/DrimeSync drime:Sync \
     --create-empty-src-dirs \
     --check-access \
     --resilient \
-    --recover
+    --recover \
+    --max-lock 2m

@@ -15,9 +15,9 @@
 
 ## Requirements
 
-- **Fedora Workstation** (developed on Fedora 44 / GNOME) — RPM package; or **Ubuntu 24.04 or newer / Debian 13 or newer** with GNOME — DEB package; or **any other distribution with Flatpak** — the `.flatpak` bundle (rclone is included; `fuse3` must be installed on the system for the virtual drive; see [Flatpak limitations](#flatpak-limitations)). Other systemd + GTK4 distributions can also use the [git checkout](#advanced-install-from-a-git-checkout) path.
+- **Fedora Workstation** (44 and 45, GNOME) — RPM package; or **Ubuntu 24.04 or newer / Debian 13 or newer** with GNOME — DEB package; or **any other distribution with Flatpak** — the `.flatpak` bundle (rclone is included; `fuse3` must be installed on the system for the virtual drive; see [Flatpak limitations](#flatpak-limitations)). Other systemd + GTK4 distributions can also use the [git checkout](#advanced-install-from-a-git-checkout) path.
 - A Drime account and an **API token**: app.drime.cloud → **Settings → Developer → create token**
-- **rclone 1.73 or newer** (the Drime backend). On Fedora it is pulled in with the RPM. On Ubuntu and Debian the archive's `rclone` is too old (1.60), so install the [official rclone package](https://rclone.org/install/) first: `curl https://rclone.org/install.sh | sudo bash` (or the `.deb` from [rclone.org/downloads](https://rclone.org/downloads/)). The Flatpak bundles its own rclone.
+- **rclone 1.73 or newer** (the Drime backend). On Fedora it is pulled in with the RPM. On Ubuntu and Debian the archive's `rclone` is too old, so install the [official rclone package](https://rclone.org/install/) first: `curl https://rclone.org/install.sh | sudo bash` (or the `.deb` from [rclone.org/downloads](https://rclone.org/downloads/)). The Flatpak bundles its own rclone.
 - Everything else (`fuse3`, PyGObject, GTK4/libadwaita, WebKitGTK) is a regular distribution package pulled in automatically when you install the RPM or DEB. Recommended (pulled in by default): PackageKit for one-click updates (`PackageKit-glib` on Fedora, `packagekit` + `gir1.2-packagekitglib-1.0` on Ubuntu/Debian) and `python3-rpm` / `python3-apt` for exact version comparison.
 
 ## Install
@@ -137,7 +137,7 @@ In this mode the systemd units are copied to `~/.config/systemd/user/`. If you l
 2. `systemctl --user enable --now rclone-drime-mount.service` (units from `/usr/lib/systemd/user/` or `systemd/`)
 3. Add `~/Drime` to `~/.config/gtk-3.0/bookmarks`; `gio set ~/Drime metadata::custom-icon file:///usr/share/icons/hicolor/512x512/apps/drime-desktop.png`
 4. `mkdir ~/DrimeSync && touch ~/DrimeSync/RCLONE_TEST && rclone copy ~/DrimeSync/RCLONE_TEST drime:Sync/`
-5. `rclone bisync ~/DrimeSync drime:Sync --size-only --create-empty-src-dirs --check-access --resync` (the timer runs the same command with `--resilient --recover` instead of `--resync`)
+5. `rclone bisync ~/DrimeSync drime:Sync --size-only --create-empty-src-dirs --check-access --resync --max-lock 2m` (the timer runs the same command with `--resilient --recover` instead of `--resync`)
 6. `systemctl --user enable --now drime-bisync.timer`
 
 The launcher (`io.github.davethegamedev.DrimeDesktop.desktop`) and the icon are installed system-wide by the package. The web app's cache lives in `~/.cache/drime-desktop`.
@@ -148,12 +148,10 @@ The launcher (`io.github.davethegamedev.DrimeDesktop.desktop`) and the icon are 
 RPM, on Fedora:
 
 ```bash
-sudo dnf install rpm-build rpmdevtools rpmlint python3-devel systemd-rpm-macros desktop-file-utils libappstream-glib
-make rpm lint            # -> build/RPMS/noarch/drime-desktop-<version>-1.fcNN.noarch.rpm
+sudo dnf install rpm-build rpmdevtools rpmlint systemd-rpm-macros desktop-file-utils libappstream-glib
+make rpm lint            # -> build/RPMS/noarch/drime-desktop-<version>-1.noarch.rpm
 make install-local       # sudo dnf install it
 ```
-
-(`make rpm RPMBUILD_OPTS=--nodeps` builds without `python3-devel`.)
 
 DEB, on Ubuntu or Debian:
 
@@ -165,7 +163,7 @@ make install-local-deb   # sudo apt install it
 
 `drime-desktop.spec` is the single source of the version and the changelog: `make deb` generates `debian/changelog` from its `%changelog` (`scripts/deb-changelog.sh`), so it is not committed. Both packages install the same files to the same places; `debian/rules` mirrors the spec's `%install`.
 
-Flatpak, on any distribution with `flatpak` and `flatpak-builder` (and the Flathub remote, for the GNOME 50 SDK):
+Flatpak, on any distribution with `flatpak` and `flatpak-builder` (and the Flathub remote, for the GNOME 51 SDK):
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -177,7 +175,7 @@ The manifest is `flatpak/io.github.davethegamedev.DrimeDesktop.yml`: it bundles 
 
 Tests (pure Python, no GTK needed): `make test` runs `tests/` with pytest (`python3-pytest`).
 
-**Releasing**: bump `Version:` and `%changelog` in `drime-desktop.spec`, commit, then `git tag v<version> && git push --tags`. The [GitHub Actions workflow](.github/workflows/release.yml) runs the tests, builds the RPM in a Fedora container, the DEB on Ubuntu 24.04 (where it also installs it to prove the dependencies resolve) and the Flatpak bundle in the GNOME 50 flatpak-builder container, lints the packages and attaches the `.rpm`, `.deb`, `.flatpak`, `.src.rpm` and source tarball to a GitHub Release. The tag must match the spec version. The release notes are generated by `scripts/release-notes.sh`: the download-guidance header (`.github/release-header.md`) plus that version's `%changelog` entry — so write the changelog for users. (`make release` publishes the same thing by hand if the workflow isn't available; it attaches `build/deb/*.deb` and `build/flatpak/*.flatpak` too when present.) The app's *Check for updates* reads the latest release through the public GitHub API.
+**Releasing**: bump `Version:` and `%changelog` in `drime-desktop.spec`, commit, then `git tag v<version> && git push --tags`. The [GitHub Actions workflow](.github/workflows/release.yml) runs the tests, builds the RPM on Fedora 44 (and installs it on Fedora 45), the DEB on Ubuntu 24.04 (where it also installs it to prove the dependencies resolve) and the Flatpak bundle in the GNOME 51 flatpak-builder container, lints the packages and attaches the `.rpm`, `.deb`, `.flatpak`, `.src.rpm` and source tarball to a GitHub Release. The tag must match the spec version. The release notes are generated by `scripts/release-notes.sh`: the download-guidance header (`.github/release-header.md`) plus that version's `%changelog` entry — so write the changelog for users. (`make release` publishes the same thing by hand if the workflow isn't available; it attaches `build/deb/*.deb` and `build/flatpak/*.flatpak` too when present.) The app's *Check for updates* reads the latest release through the public GitHub API.
 
 ## Repo layout
 

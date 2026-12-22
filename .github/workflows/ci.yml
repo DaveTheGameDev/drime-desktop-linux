@@ -12,8 +12,36 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install test dependencies
         run: sudo apt-get update -q && sudo apt-get install -y -q python3-pytest python3-gi
       - name: Test
         run: make test
+
+  rpm:
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: [44, 45]
+    runs-on: ubuntu-24.04
+    container: fedora:${{ matrix.fedora }}
+    steps:
+      - name: Install build tools
+        run: >
+          dnf install -y git make rpm-build rpmlint python3-pytest
+          systemd-rpm-macros desktop-file-utils libappstream-glib
+      - uses: actions/checkout@v7
+      - name: Trust workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Test
+        run: make test
+      - name: Build
+        run: make rpm lint
+      - name: The package is not tied to one Python version
+        run: |
+          if rpm -qp --requires build/RPMS/noarch/*.rpm | grep -F 'python(abi)'; then exit 1; fi
+      - name: Install test
+        run: |
+          dnf install -y ./build/RPMS/noarch/*.rpm
+          drime-desktop --version
+          PYTHONPATH=/usr/share/drime-desktop python3 -c 'import drime_desktop.app, drime_desktop.wizard, drime_desktop.daemon'

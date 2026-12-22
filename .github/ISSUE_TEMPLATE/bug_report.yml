@@ -13,14 +13,14 @@ body:
     id: version
     attributes:
       label: Drime Desktop version
-      description: From Settings, or `rpm -q drime-desktop` / `dpkg -s drime-desktop`
+      description: From Settings, or `rpm -q drime-desktop` / `dpkg -s drime-desktop` / `flatpak info io.github.davethegamedev.DrimeDesktop`
     validations:
       required: true
   - type: dropdown
     id: install
     attributes:
       label: How was it installed?
-      options: [RPM, DEB, git checkout]
+      options: [RPM, DEB, Flatpak, git checkout]
     validations:
       required: true
   - type: textarea
@@ -42,5 +42,5 @@ body:
     id: logs
     attributes:
       label: Output of `journalctl --user -u rclone-drime-mount -u drime-bisync -n 50`
-      description: Remove anything private (paths, file names) before pasting.
+      description: In the Flatpak, paste Settings → Sync log instead. Remove anything private (paths, file names) before pasting.
       render: shell

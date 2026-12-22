@@ -168,7 +168,7 @@ def install_hint(package: str, upgrade: bool = False) -> str:
     """How to get `package` on this distribution, for error messages."""
     d = distro()
     if d == "debian" and package == "rclone" and not is_flatpak():
-        return RCLONE_ORG_HINT   # Debian and Ubuntu ship rclone 1.60, older than MIN_RCLONE
+        return RCLONE_ORG_HINT   # Debian and Ubuntu ship an rclone older than MIN_RCLONE
     if d == "fedora":
         return f"sudo dnf {'upgrade' if upgrade else 'install'} {package}"
     if d == "debian":
@@ -539,7 +539,8 @@ def bisync_baseline(log: LogCb = _noop) -> None:
     if run_logged(["rclone", "copy", str(SYNC_DIR / "RCLONE_TEST"), SYNC_REMOTE_PATH + "/"], log) != 0:
         raise RuntimeError("Could not upload the RCLONE_TEST marker")
     rc = run_logged(["rclone", "bisync", str(SYNC_DIR), SYNC_REMOTE_PATH, "--size-only",
-                     "--create-empty-src-dirs", "--check-access", "--resync"], log)
+                     "--create-empty-src-dirs", "--check-access", "--resync",
+                     "--max-lock", "2m"], log)
     if rc != 0:
         raise RuntimeError("The initial sync (bisync --resync) failed; see the log")
     log("Sync baseline established")
