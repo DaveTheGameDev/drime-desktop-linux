@@ -10,7 +10,7 @@ Please do not open a public issue for security problems. Instead, use GitHub's p
 
 **[Report a vulnerability](https://github.com/DaveTheGameDev/drime-desktop-linux/security/advisories/new)**
 
-Include the distribution and version, the Drime Desktop version, how it was installed (RPM, DEB, git checkout) and steps to reproduce. You should hear back within a week. Once fixed, the report is published as an advisory and credited to you unless you prefer otherwise.
+Include the distribution and version, the Drime Desktop version, how it was installed (RPM, DEB, Flatpak, git checkout) and steps to reproduce. You should hear back within a week. Once fixed, the report is published as an advisory and credited to you unless you prefer otherwise.
 
 ## Scope
 

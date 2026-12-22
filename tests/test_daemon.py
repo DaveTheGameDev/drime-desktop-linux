@@ -247,6 +247,16 @@ def test_status_file_contents(fake_flatpak):
     assert set(st) >= {"version", "pid", "started", "updated", "mount", "sync"}
 
 
+def test_log_rotates_without_any_sync(fake_flatpak, monkeypatch):
+    monkeypatch.setattr(daemon, "LOG_MAX", 10)
+    sandbox.write_config(mount=True)
+    h = Harness()
+    h.d.log = daemon.Log(sandbox.LOG_FILE)
+    h.d.log("x" * 20)
+    h.tick()
+    assert sandbox.LOG_FILE.with_name(sandbox.LOG_FILE.name + ".1").is_file()
+
+
 def test_commands_match_the_systemd_units():
     """The daemon must run exactly what the units run on RPM/DEB."""
     from pathlib import Path

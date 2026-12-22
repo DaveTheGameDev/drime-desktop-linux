@@ -11,14 +11,15 @@ permissions:
 jobs:
   rpm:
     runs-on: ubuntu-latest
-    container: fedora:latest
+    # The oldest supported Fedora; rpm-install proves the package installs on the newest.
+    container: fedora:44
     steps:
       - name: Install build tools
         run: >
-          dnf install -y git make rpm-build rpmdevtools rpmlint python3-devel python3-pytest
+          dnf install -y git make rpm-build rpmdevtools rpmlint python3-pytest
           systemd-rpm-macros desktop-file-utils libappstream-glib
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -37,7 +38,7 @@ jobs:
       - name: Build
         run: make rpm lint
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rpms
           path: |
@@ -45,11 +46,25 @@ jobs:
             build/SRPMS/*.src.rpm
             build/SOURCES/*.tar.gz
 
+  rpm-install:
+    needs: rpm
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rpms
+
+      - name: Install test
+        run: |
+          dnf install -y ./RPMS/noarch/*.rpm
+          drime-desktop --version
+
   deb:
     # The oldest supported Ubuntu, so the install step proves the dependencies resolve there.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -77,7 +92,7 @@ jobs:
           drime-desktop --version
           dpkg -L drime-desktop
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: debs
           path: build/deb/*
@@ -86,10 +101,10 @@ jobs:
     # Single-file bundle for any distribution; the runtime comes from Flathub at install time.
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -113,31 +128,31 @@ jobs:
           cache-key: flatpak-builder-${{ github.sha }}
           upload-artifact: false
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak
           path: drime-desktop-*.flatpak
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [rpm, deb, flatpak]
+    needs: [rpm, rpm-install, deb, flatpak]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rpms
           path: build/rpms
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: debs
           path: build/deb
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: flatpak
           path: build/flatpak
@@ -147,7 +162,7 @@ jobs:
         run: scripts/release-notes.sh "$(make -s version)" "$(basename build/rpms/RPMS/noarch/*.noarch.rpm)" > build/release-notes.md
 
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           body_path: build/release-notes.md
           files: |

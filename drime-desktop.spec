@@ -1,16 +1,16 @@
-# Fallback when python3-devel is not installed (local --nodeps builds).
-%{!?python3_sitelib: %global python3_sitelib %(python3 -c "import sysconfig as s; print(s.get_path('purelib', 'rpm_prefix' if 'rpm_prefix' in s.get_scheme_names() else None))")}
+# A private directory, not site-packages: that would tie the package to the Python
+# version of the Fedora it was built on (python(abi)), one RPM per release.
+%global appdir %{_datadir}/%{name}
 
 Name:           drime-desktop
-Version:        0.5.0
-Release:        1%{?dist}
+Version:        0.5.1
+Release:        1
 Summary:        Unofficial Drime cloud desktop app (virtual drive, sync folder, web app)
 License:        MIT
 URL:            https://github.com/DaveTheGameDev/drime-desktop-linux
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 BuildArch:      noarch
 
-BuildRequires:  python3-devel
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
@@ -38,9 +38,9 @@ status, updates and setup built in. Unofficial, not affiliated with Drime.
 # Nothing to build.
 
 %install
-install -d %{buildroot}%{python3_sitelib}/drime_desktop
-install -m 0644 src/drime_desktop/*.py %{buildroot}%{python3_sitelib}/drime_desktop/
-sed -i 's/@VERSION@/%{version}/' %{buildroot}%{python3_sitelib}/drime_desktop/__init__.py
+install -d %{buildroot}%{appdir}/drime_desktop
+install -m 0644 src/drime_desktop/*.py %{buildroot}%{appdir}/drime_desktop/
+sed -i 's/@VERSION@/%{version}/' %{buildroot}%{appdir}/drime_desktop/__init__.py
 install -D -m 0755 bin/drime-desktop %{buildroot}%{_bindir}/drime-desktop
 install -D -m 0644 systemd/rclone-drime-mount.service %{buildroot}%{_userunitdir}/rclone-drime-mount.service
 install -D -m 0644 systemd/drime-bisync.service       %{buildroot}%{_userunitdir}/drime-bisync.service
@@ -58,7 +58,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.xml
 %license LICENSE
 %doc README.md
 %{_bindir}/drime-desktop
-%{python3_sitelib}/drime_desktop/
+%{appdir}/
 %{_userunitdir}/rclone-drime-mount.service
 %{_userunitdir}/drime-bisync.service
 %{_userunitdir}/drime-bisync.timer
@@ -67,6 +67,19 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.xml
 %{_metainfodir}/io.github.davethegamedev.DrimeDesktop.metainfo.xml
 
 %changelog
+* Tue Dec 22 2026 DaveTheGameDev - 0.5.1-1
+- The RPM installs on Fedora 45: one package now serves every Fedora release
+  instead of being tied to the Python of Fedora 44. On Fedora 44, update Drime
+  before upgrading the system. Close and reopen Drime after this update
+- A sync that was interrupted (power loss, crash) no longer blocks all later
+  syncs. If yours is already stuck ("prior lock file found" in the sync log),
+  delete the .lck file in ~/.cache/rclone/bisync (Flatpak:
+  ~/.var/app/io.github.davethegamedev.DrimeDesktop/cache/rclone/bisync)
+- The Flatpak bundles rclone 1.76.1, with security fixes and Drime fixes
+  (folders with more than 20,000 entries list properly, no stray "name (1)"
+  copies), and runs on the GNOME 51 runtime
+- The Flatpak's service log is rotated even when only the drive is enabled
+
 * Sun Sep 13 2026 DaveTheGameDev - 0.5.0-1
 - New Flatpak bundle (drime-desktop-<version>.flatpak) for every other
   distribution, next to the RPM and the DEB. It bundles rclone 1.75.1 and runs

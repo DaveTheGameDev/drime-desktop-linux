@@ -1,4 +1,5 @@
 #!/usr/bin/python3
 import sys
+sys.path.insert(0, "/usr/share/drime-desktop")  # the RPM's private package directory
 from drime_desktop.cli import main
 sys.exit(main())

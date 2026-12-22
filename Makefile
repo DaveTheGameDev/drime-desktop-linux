@@ -9,7 +9,7 @@ FLATPAK_MANIFEST := flatpak/$(FLATPAK_ID).yml
 FLATPAK_DIR      := $(TOPDIR)/flatpak
 FLATPAK          := $(FLATPAK_DIR)/$(NAME)-$(VERSION).flatpak
 FLATHUB_REPO     := https://dl.flathub.org/repo/flathub.flatpakrepo
-# e.g. make rpm RPMBUILD_OPTS=--nodeps when python3-devel is not installed
+# e.g. make rpm RPMBUILD_OPTS=--nodeps to skip the BuildRequires check
 RPMBUILD_OPTS ?=
 
 .PHONY: version test tarball srpm rpm lint install-local deb deb-lint install-local-deb \
@@ -62,7 +62,7 @@ install-local-deb:
 
 # --- Flatpak (any distribution) ----------------------------------------------
 # Needs: flatpak flatpak-builder, the flathub remote (flatpak remote-add --user --if-not-exists
-# flathub $(FLATHUB_REPO)); the GNOME 50 SDK is pulled in by --install-deps-from.
+# flathub $(FLATHUB_REPO)); the GNOME 51 SDK is pulled in by --install-deps-from.
 
 flatpak:
 	flatpak-builder --force-clean --user --install-deps-from=flathub --ccache \

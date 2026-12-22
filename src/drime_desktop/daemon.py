@@ -24,7 +24,8 @@ from typing import Callable
 from . import __version__, backend, sandbox
 
 BISYNC = ["rclone", "bisync", str(backend.SYNC_DIR), backend.SYNC_REMOTE_PATH,
-          "--size-only", "--create-empty-src-dirs", "--check-access", "--resilient", "--recover"]
+          "--size-only", "--create-empty-src-dirs", "--check-access", "--resilient", "--recover",
+          "--max-lock", "2m"]
 MOUNT_CMD = ["rclone", "mount", f"{backend.REMOTE}:", str(backend.MOUNT),
              "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G",
              "--dir-cache-time", "1h", "--umask", "022"]
@@ -130,6 +131,7 @@ class Daemon:
         self._schedule_sync(now)
         if self._dirty or now - self._status_at >= STATUS_EVERY:
             self.write_status(now)
+            self.log_rotate()
         if self.idle:
             self.log("nothing enabled, exiting")
             self.shutdown()
@@ -314,7 +316,6 @@ class Daemon:
             self.log(f"[sync] finished: {self.sync_last_result}")
             if self.cfg["sync"]:
                 self.sync_next = now + SYNC_INTERVAL + random.uniform(0, SYNC_JITTER)
-            self.log_rotate()
             self._dirty = True
 
     def log_rotate(self) -> None:
